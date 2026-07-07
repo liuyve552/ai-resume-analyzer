@@ -4,11 +4,7 @@
 
 ## 演示截图
 
-| 首页 · 上传工作台 | 结果页 · 评分拆解 |
-| :---: | :---: |
-| ![home](docs/screenshot-home.png) | ![result](docs/screenshot-result.png) |
-
-> 若首次拉仓库，`docs/` 下暂无截图。启动前后端后，把浏览器截图分别命名为 `screenshot-home.png` / `screenshot-result.png` 放入 `docs/` 即可。
+![AI 智能简历分析系统演示](docs/screenshot-result.jpeg)
 
 ## 技术栈
 
