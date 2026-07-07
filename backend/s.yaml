@@ -1,0 +1,28 @@
+edition: 3.0.0
+name: ai-resume-analyzer
+access: default
+
+resources:
+  backend:
+    component: fc3
+    props:
+      region: cn-hangzhou
+      functionName: ai-resume-analyzer-api
+      runtime: custom-container
+      cpu: 0.5
+      memorySize: 1024
+      timeout: 60
+      diskSize: 512
+      customContainerConfig:
+        image: registry.cn-hangzhou.aliyuncs.com/your-namespace/ai-resume-analyzer:latest
+        port: 8000
+      triggers:
+        - triggerName: httpTrigger
+          triggerType: http
+          qualifier: LATEST
+          triggerConfig:
+            authType: anonymous
+            methods:
+              - GET
+              - POST
+              - OPTIONS
