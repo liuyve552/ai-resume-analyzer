@@ -27,11 +27,29 @@ cache: CacheBackend[AnalyzeResponse] = build_cache(
 SEMANTIC_WEIGHT = 0.30
 
 
+def _recommendation_from_score(score: int) -> str:
+    if score >= 85:
+        return "强烈推荐"
+    if score >= 70:
+        return "推荐面试"
+    if score >= 55:
+        return "可进入备选"
+    return "暂不推荐"
+
+
+def _normalize_match_result(match: MatchResult) -> MatchResult:
+    allowed = {"强烈推荐", "推荐面试", "可进入备选", "暂不推荐"}
+    if match.recommendation in allowed:
+        return match
+    return match.model_copy(update={"recommendation": _recommendation_from_score(match.total_score)})
+
+
 def _fuse_semantic_score(match: MatchResult, similarity: float) -> MatchResult:
     """把 embedding 相似度（0-1）加权融合进 total_score 并追加一条 breakdown。"""
     semantic_score = round(similarity * 100)
     fused_total = round(match.total_score * (1 - SEMANTIC_WEIGHT) + semantic_score * SEMANTIC_WEIGHT)
-    return match.model_copy(
+    return _normalize_match_result(
+        match.model_copy(
         update={
             "total_score": max(0, min(100, fused_total)),
             "breakdown": [
@@ -45,6 +63,7 @@ def _fuse_semantic_score(match: MatchResult, similarity: float) -> MatchResult:
                 ),
             ],
         }
+        )
     )
 
 
@@ -75,7 +94,14 @@ async def analyze_resume(
     if not job_description.strip():
         raise HTTPException(status_code=400, detail="岗位需求描述不能为空")
 
-    cache_key = hashlib.sha256(data + job_description.encode("utf-8")).hexdigest()
+    cache_fingerprint = "|".join(
+        [
+            job_description,
+            settings.openai_compatible_model if settings.ai_enabled else "rules-only",
+            settings.openai_compatible_embedding_model if settings.embedding_enabled else "no-embedding",
+        ]
+    )
+    cache_key = hashlib.sha256(data + cache_fingerprint.encode("utf-8")).hexdigest()
     cached = cache.get(cache_key)
     if cached:
         cached.cached = True
@@ -89,6 +115,7 @@ async def analyze_resume(
     profile = extract_profile_rule_based(resume_text)
     match = match_rule_based(profile, resume_text, job_description)
     ai_used = False
+    ai_failed = False
     embedding_used = False
     rule_payload = {"profile": profile.model_dump(), "match": match.model_dump()}
 
@@ -96,10 +123,11 @@ async def analyze_resume(
         ai_payload = await call_openai_compatible(settings, resume_text, job_description, rule_payload)
         if ai_payload:
             profile = ResumeProfile.model_validate(ai_payload.get("profile", profile.model_dump()))
-            match = MatchResult.model_validate(ai_payload.get("match", match.model_dump()))
+            match = _normalize_match_result(MatchResult.model_validate(ai_payload.get("match", match.model_dump())))
             ai_used = True
     except Exception as exc:
         logger.warning("AI enhancement failed, fallback to rules: %s", exc)
+        ai_failed = True
         warnings.append("AI 增强分析失败，已使用本地规则评分降级")
 
     try:
@@ -124,5 +152,6 @@ async def analyze_resume(
         embedding_used=embedding_used,
         warnings=warnings,
     )
-    cache.set(cache_key, response)
+    if not (settings.ai_enabled and ai_failed):
+        cache.set(cache_key, response)
     return response

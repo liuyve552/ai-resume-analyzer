@@ -19,6 +19,13 @@ function isPdfFile(file: File): boolean {
   return file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
 }
 
+function formatFileSize(size: number): string {
+  if (size < 1024 * 1024) {
+    return `${(size / 1024).toFixed(1)}KB`;
+  }
+  return `${(size / 1024 / 1024).toFixed(2)}MB`;
+}
+
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [jobDescription, setJobDescription] = useState(DEFAULT_JOB);
@@ -29,7 +36,7 @@ export default function Home() {
 
   const fileLabel = useMemo(() => {
     if (!file) return '选择或拖拽 PDF 简历';
-    return `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)}MB`;
+    return `${file.name} · ${formatFileSize(file.size)}`;
   }, [file]);
 
   function acceptFile(next: File | null) {

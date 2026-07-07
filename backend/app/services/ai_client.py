@@ -12,6 +12,7 @@ JSON 字段必须包含 profile 和 match。
 profile 字段包含 contact(name, phone, email, address), desired_role, expected_salary,
 years_of_experience, education, work_experience, project_experience, skills, certificates, languages, summary。
 match 字段包含 total_score, recommendation, breakdown, strengths, risks, interview_questions。
+recommendation 必须且只能从以下四个中文值中选择：强烈推荐、推荐面试、可进入备选、暂不推荐。
 breakdown 每项包含 name, score, reason, matched_keywords, missing_keywords。"""
 
 
