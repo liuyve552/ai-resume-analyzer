@@ -130,6 +130,16 @@ npm run dev
 
 打开 `http://localhost:3000`，上传 PDF 并点击开始分析。
 
+## 在线演示
+
+GitHub Pages 演示地址：
+
+```text
+https://liuyve552.github.io/ai-resume-analyzer/
+```
+
+线上静态页面开启了 `NEXT_PUBLIC_DEMO_MODE=true`，用于展示上传交互和结果页面。完整 PDF 解析、DeepSeek 调用和 Redis 缓存请按“本地运行”启动 FastAPI 后端。
+
 ## 测试
 
 ```bash
